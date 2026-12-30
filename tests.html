@@ -1,7 +1,8 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>FileSure browser tests</title>
 <style>
 body { font: 16px/1.5 system-ui; margin: 2rem; overflow-wrap: anywhere }
@@ -127,6 +128,50 @@ test('Mixed line endings, duplicates and status counts', () => {
 });
 test('Large paste', () => equal(validateBatch((cin + '\n').repeat(10000)).duplicates, 9999));
 test('Long malformed line', () => equal(parse('U12345' + '0'.repeat(100000)).status, 'Invalid'));
+for (const input of [cin + ', AAA-1234', 'AAA-1234,BBB-1234', cin + ',' + cin]) {
+  test('Comma-separated identifiers ' + input, () => {
+    const row = expect(input, {status: 'Invalid', entity: null});
+    equal(row.errors.length, 1);
+    equal(row.errors[0].includes('enter one per line'), true);
+  });
+}
+// Load the actual page relative to this suite, including its module graph.
+const frame = document.createElement('iframe');
+frame.hidden = true;
+frame.src = './index.html';
+await new Promise(resolve => {
+  frame.onload = resolve;
+  document.body.append(frame);
+});
+const doc = frame.contentDocument;
+const find = selector => doc.querySelector(selector);
+test('Styles and scripts resolve inside the project directory', () => {
+  const base = new URL('./', location.href);
+  for (const [selector, attr, file] of [
+    ['link[rel="stylesheet"]', 'href', 'style.css'],
+    ['script[type="module"]', 'src', 'app.js']
+  ]) {
+    const ref = find(selector).getAttribute(attr);
+    equal(ref, './' + file);
+    equal(new URL(ref, doc.baseURI).href, new URL(file, base).href);
+  }
+  equal(Boolean(find('link[rel="stylesheet"]').sheet), true);
+  equal(typeof find('#checker').onsubmit, 'function');
+});
+test('UI loads and checks a mixed batch', () => {
+  find('#codes').value = [cin, 'U12345DL2018PLC012345', 'AAA-1234', 'AAA1234'].join('\n');
+  find('#checker').dispatchEvent(new Event('submit', {cancelable:true}));
+  equal(doc.querySelectorAll('tbody tr').length, 4);
+});
+for (const [query, expected] of [['listed', 1], ['Valid', 3], ['invalid', 1], ['1973', 1]]) {
+  test('Search results for ' + query, () => {
+    find('#search').value = query;
+    find('#search').dispatchEvent(new Event('input'));
+    equal(doc.querySelectorAll('tbody tr').length, expected);
+  });
+}
+frame.remove();
+
 const summary = document.querySelector('#summary');
 summary.textContent = passed + ' passed, ' + failed + ' failed';
 summary.className = failed ? 'fail' : 'pass';

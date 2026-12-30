@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CIN &amp; LLPIN Checker · FileSure</title>
+<link rel="icon" href="data:,">
+<script>
+  // Apply the saved preference before the first paint.
+  try {
+    if (localStorage.getItem('filesure.theme') === 'dark')
+      document.documentElement.dataset.theme = 'dark';
+  } catch { /* Storage may be blocked. Light is the default. */ }
+</script>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V3H5Q3 3 3 5V15H5"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+</svg>
+<header><div class="wrap row">
+<strong class="brand"><svg width="34" height="36" viewBox="0 0 34 36" aria-hidden="true"><path fill="#accec5" d="M0 6h25v30H6q-6 0-6-6Z"/><path fill="#394978" d="M5 0h19l9 9v22H10q-5 0-5-5Z"/><path fill="#99a8ce" d="M24 0v9h9"/><path stroke="white" fill="none" stroke-width="3" d="m11 17 5 5 10-11"/></svg>FileSure<span>.in</span></strong>
+<span class="private"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5Z M8 11l3 3 5-6"/></svg>Processed on your device</span>
+<div class="theme" role="group" aria-label="Colour theme">
+<label><input type="radio" name="theme" value="light" checked>
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Light</label>
+<label><input type="radio" name="theme" value="dark">
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg>Dark</label>
+</div></div></header>
+<main class="wrap">
+<section class="intro row">
+<div><h1>CIN &amp; LLPIN Checker</h1>
+<p>Validate Indian company and LLP identifiers in bulk.</p></div>
+<figure class="anatomy" aria-label="Example CIN breakdown">
+<figcaption>Inside a CIN</figcaption>
+<div><span><b>L</b>Listing</span><span><b>17110</b>Industry</span><span><b>MH</b>State</span><span><b>1973</b>Year</span><span><b>PLC</b>Type</span><span><b>019786</b>Reg. no.</span></div>
+</figure>
+</section>
+<form id="checker" class="panel">
+<div class="row top"><label for="codes">Paste CINs or LLPINs</label>
+<button type="button" id="sample" class="text"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M3 6h1M3 12h1M3 18h1"/></svg>Try sample data</button></div>
+<div class="field"><textarea id="codes" aria-describedby="hint error" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="L17110MH1973PLC019786&#10;AAA-1234"></textarea>
+<div class="row" id="hint"><span>One identifier per line</span><output id="count">0 lines</output></div></div>
+<div role="alert" id="error"></div>
+<div class="row actions"><button type="button" class="text" id="clear">Clear</button>
+<button class="primary">Check Now <span aria-hidden="true">→</span></button></div>
+</form>
+<p class="note">Checks format and encoded details only. Registration and current status aren’t verified with MCA.</p>
+<section id="results" hidden>
+<div class="row tools"><h2 tabindex="-1">Results</h2><div class="group">
+<button id="invalid"><svg viewBox="0 0 24 24" class="icon"><use href="#copy"/></svg>Copy invalid codes</button>
+<select id="scope" aria-label="CSV rows"><option value="all">All results</option><option value="filtered">Filtered results</option></select>
+<button id="csv"><svg viewBox="0 0 24 24" class="icon"><use href="#download"/></svg>Download CSV</button></div></div>
+<div class="panel" id="summary"></div>
+<div class="row controls"><div id="filters" class="group"></div>
+<input id="search" type="search" placeholder="Search results…" aria-label="Search results"></div>
+<div class="panel table">
+<table><thead><tr><th>Identifier</th><th>Status</th><th>Entity</th><th>Listing</th><th>State / UT</th><th>Year</th><th>Company type</th></tr></thead><tbody></tbody></table>
+<p id="empty" hidden>No matching results. Try another filter or search.</p>
+<div class="row pages"><span id="range" aria-live="polite"></span><div class="group"><button id="prev">Previous</button><button id="next">Next</button></div></div>
+</div>
+</section>
+</main>
+<div role="status" id="toast"></div>
+</body></html>

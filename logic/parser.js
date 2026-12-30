@@ -1,6 +1,6 @@
-﻿import { states, series } from '../data/states.js';
+import { states, series } from '../data/states.js';
 import { companyTypes } from '../data/company-types.js';
-import { validate } from './validator.js';
+import { validate, hasMultipleCodes } from './validator.js';
 
 function detect(value) {
   if (/^[A-Z]{5}\d{4}[A-Z]$/.test(value)) return null;
@@ -12,7 +12,7 @@ function detect(value) {
 
 export function parse(raw, yearLimit) {
   const value = raw.trim().replace(/[a-z]/g, c => c.toUpperCase());
-  const kind = detect(value);
+  const kind = hasMultipleCodes(value) ? null : detect(value);
   const { errors, warnings } = validate(value, kind, yearLimit);
   const row = {
     raw, value, kind, errors, warnings,

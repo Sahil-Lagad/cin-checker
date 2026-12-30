@@ -1,4 +1,4 @@
-﻿import { states, suggestions } from '../data/states.js';
+import { states, suggestions } from '../data/states.js';
 import { companyTypes } from '../data/company-types.js';
 
 export function currentYear() {
@@ -8,10 +8,18 @@ export function currentYear() {
 }
 
 // Only validate aligned fields. Report each offending character, one-based.
+export function hasMultipleCodes(value) {
+  return /[A-Z0-9]\s*,\s*[A-Z0-9]/i.test(value);
+}
+
 export function validate(value, kind, yearLimit = currentYear()) {
   const errors = [];
   const warnings = [];
   const result = { errors, warnings };
+  if (hasMultipleCodes(value)) {
+    errors.push('Looks like multiple codes separated by a comma — enter one per line');
+    return result;
+  }
   if (!kind) {
     if (!value) errors.push('Please enter at least one CIN or LLPIN to check.');
     else if (/^[A-Z]{5}\d{4}[A-Z]$/.test(value))
