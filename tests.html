@@ -1,0 +1,134 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FileSure browser tests</title>
+<style>
+body { font: 16px/1.5 system-ui; margin: 2rem; overflow-wrap: anywhere }
+.pass { color: #12623c } .fail { color: #ac1428 }
+</style>
+<h1>FileSure browser tests</h1>
+<p id="summary">Loading modules… Open this file through a local HTTP server.</p>
+<ol id="results"></ol>
+<script type="module">
+import { parse } from './logic/parser.js';
+import { validateBatch } from './logic/batch.js';
+import { currentYear } from './logic/validator.js';
+import { states } from './data/states.js';
+import { companyTypes } from './data/company-types.js';
+
+let passed = 0, failed = 0;
+function test(name, fn) {
+  const item = document.createElement('li');
+  try {
+    fn();
+    passed++;
+    item.className = 'pass';
+    item.textContent = 'PASS ' + name;
+  } catch (e) {
+    failed++;
+    item.className = 'fail';
+    item.textContent = 'FAIL ' + name + ' — ' + e.message;
+  }
+  document.querySelector('#results').append(item);
+}
+function equal(actual, expected) {
+  if (actual !== expected) throw Error('Expected ' + expected + ', got ' + actual);
+}
+function expect(input, fields) {
+  const row = parse(input);
+  for (const key of Object.keys(fields)) equal(row[key], fields[key]);
+  return row;
+}
+
+const cin = 'L17110MH1973PLC019786';
+test('Decode all CIN fields and preserve leading zeros', () => {
+  expect('  ' + cin.toLowerCase() + ' ', {
+    value: cin, status: 'Valid', kind: 'CIN', entity: 'Company', listing: 'Listed',
+    state: 'Maharashtra', year: 1973, companyType: 'Public Limited Company',
+    industry: '17110', registration: '019786'
+  });
+});
+test('Reference table sizes', () => {
+  equal(Object.keys(states).length, 47);
+  equal(Object.keys(companyTypes).length, 12);
+});
+const fixtures = {
+  DC: ['Delhi', 'ROC Delhi-II'], MR: ['Maharashtra', 'ROC Mumbai-II / Navi Mumbai'],
+  ME: ['Maharashtra', 'ROC Nagpur'], UW: ['Uttar Pradesh', 'ROC Uttar Pradesh-II / Noida'],
+  WR: ['West Bengal', 'ROC Kolkata-II'], PN: ['Maharashtra', 'ROC Pune'],
+  TZ: ['Tamil Nadu', 'ROC Coimbatore'], OD: ['Odisha'], OR: ['Odisha'],
+  TS: ['Telangana'], TG: ['Telangana'], UT: ['Uttarakhand'], UR: ['Uttarakhand'],
+  LH: ['Ladakh'], CT: ['Chhattisgarh']
+};
+for (const code of Object.keys(states)) test('CIN state ' + code, () => {
+  const [state, series = null] = fixtures[code] ?? [states[code]];
+  const row = expect('U12345' + code + '2026PTC000123', {
+    state, status: 'Valid', listing: 'Unlisted', year: 2026
+  });
+  if (fixtures[code]) equal(row.series, series);
+});
+for (const type of Object.keys(companyTypes)) test('Company type ' + type, () => {
+  expect('U12345DL2020' + type + '000123', { status: 'Valid', companyType: companyTypes[type] });
+});
+for (const input of ['AAA-1234', ' abc-0001 ', 'LAA-9999', 'UZZ-1020'])
+  test('LLPIN ' + input, () => expect(input, {
+    status: 'Valid', entity: 'LLP', kind: 'LLPIN', state: null, year: null,
+    listing: null, companyType: 'Limited Liability Partnership'
+  }));
+
+const year = currentYear();
+for (const y of [1850, year]) test('Year boundary ' + y, () =>
+  expect(cin.replace('1973', y), {status: 'Valid', year: y}));
+for (const [input, detail] of [
+  ['', 'Please enter'], ['   ', 'Please enter'], ['ABCDE1234F', 'PAN'],
+  ['AAA1234', 'hyphen'], ['AA1-1234', 'position 3'], ['AAA_1234', 'position 4'],
+  ['AAA–1234', 'position 4'], ['AAA-12O4', 'zero (0)'], ['AAA-123', 'Found 7'],
+  ['AAA-12345', 'Found 9'], [cin.slice(0,-1), 'Found 20'], [cin + '0', 'Found 22'],
+  [cin.replace('MH','ZZ'), 'ZZ'], [cin.replace('MH','CG'), 'CT'],
+  [cin.replace('PLC','XYZ'), 'XYZ'], [cin.replace('PLC','P1C'), 'position 14'],
+  [cin.replace('MH','M1'), 'position 8'], [cin.replace('L','X'), 'L or U'],
+  [cin.replace('0','O'), 'position 6'], [cin.replace('1973','19O3'), 'position 11'],
+  [cin.replace('019786','O19786'), 'position 16'], ['???', 'Unrecognised'],
+  ...[1200, 1849, '0000', year + 1].map(y => [cin.replace('1973', y), '1850'])
+]) test('Reject ' + JSON.stringify(input), () => {
+  const row = expect(input, {status: 'Invalid'});
+  equal(row.errors.join(' ').includes(detail), true);
+});
+
+for (const [from,to] of [['PLC','PTC'], ['PLC','OPC'], ['17110','00000'], ['019786','000000']])
+  test('Review ' + to, () => {
+    const row = expect(cin.replace(from,to), {status: 'Needs Review'});
+    equal(row.warnings[0].includes(to), true);
+    equal(row.errors.length, 0);
+  });
+test('Errors outrank warnings and unaffected fields survive', () => {
+  const row = expect('L00000ZZ1973XYZ000000', {status:'Invalid', year:1973, state:null});
+  equal(row.errors.length, 2);
+  equal(row.warnings.length, 2);
+});
+test('Blank batch has a friendly message', () => {
+  const batch = validateBatch('  \r\n\t');
+  equal(batch.total, 0);
+  equal(batch.message, 'Please enter at least one CIN or LLPIN to check.');
+});
+test('Mixed line endings, duplicates and status counts', () => {
+  const batch = validateBatch(cin + '\r\n\n aaa-1234 \r' + cin.toLowerCase() +
+    '\nAAA-1234\nAAA1234\nAAA1234\n' + cin.replace('PLC','PTC'));
+  equal(batch.total, 7);
+  equal(batch.unique, 4);
+  equal(batch.duplicates, 3);
+  equal(batch.rows[2].duplicateOf, 1);
+  equal(batch.rows[3].duplicateOf, 3);
+  equal(batch.rows[5].duplicateOf, 6);
+  equal(batch.counts.Valid, 4);
+  equal(batch.counts.Invalid, 2);
+  equal(batch.counts['Needs Review'], 1);
+});
+test('Large paste', () => equal(validateBatch((cin + '\n').repeat(10000)).duplicates, 9999));
+test('Long malformed line', () => equal(parse('U12345' + '0'.repeat(100000)).status, 'Invalid'));
+const summary = document.querySelector('#summary');
+summary.textContent = passed + ' passed, ' + failed + ' failed';
+summary.className = failed ? 'fail' : 'pass';
+</script>
+</html>
