@@ -1,6 +1,6 @@
 ﻿# FileSure.in — CIN & LLPIN Checker
 
-**Live GitHub Pages URL** — `https://<username>.github.io/<repository>/` (replace after publishing)
+**Live tool:** https://sahil-lagad.github.io/cin-checker/ · **Browser tests (111 passing):** https://sahil-lagad.github.io/cin-checker/tests.html
 
 Paste one Indian CIN or LLPIN per line. Check the batch, filter or search results, copy codes, and export all rows or every matching row across pages as CSV.
 
@@ -49,3 +49,6 @@ The local Chrome audit passed 111 browser tests under `/FileSure.in/`. Separate 
 ## GitHub Pages
 
 Include `index.html`, `style.css`, `app.js`, `export.js`, `tests.html`, `README.md`, `data/` and `logic/` in the published branch. In **Settings → Pages**, publish from the branch containing the project, using **/ (root)**. Relative paths support repository subpaths without a build step. Replace the URL above after deployment.
+
+## Live page
+<img width="1315" height="824" alt="CIN   LLPIN Checker · FileSure" src="https://github.com/user-attachments/assets/02b9a9b4-65a7-4807-9926-cc440b05be0c" />
